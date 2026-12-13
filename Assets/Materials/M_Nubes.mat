@@ -47,9 +47,9 @@ Material:
     m_Colors:
     - _ColorClaro: {r: 0.6901961, g: 0.6886792, b: 0.6886792, a: 1}
     - _ColorOscuro: {r: 0.24313724, g: 0.24313724, b: 0.24313724, a: 1}
-    - _Hueco1: {r: 0, g: 0, b: 0, a: 0}
-    - _Hueco2: {r: 3.2, g: 0, b: 0, a: 0}
-    - _Hueco3: {r: 6.83, g: 0, b: 0, a: 0}
+    - _Hueco1: {r: 0, g: 2.5, b: 0, a: 0}
+    - _Hueco2: {r: -2.165, g: -1.25, b: 0, a: 0}
+    - _Hueco3: {r: 2.42, g: -1.55, b: 0, a: 0}
     - _Velocidad: {r: 0.02, g: 0.01, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

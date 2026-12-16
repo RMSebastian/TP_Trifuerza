@@ -53,8 +53,10 @@ Material:
     m_Floats:
     - _QueueControl: 0
     - _QueueOffset: 0
+    - _Velocidad: 0.5
     - _VelocidadSubida: 0.5
     m_Colors:
-    - _ColorLuz: {r: 0.35247988, g: 0.7637064, b: 1.4980394, a: 1}
+    - _ColorLuz: {r: 0.23529413, g: 0.50980395, b: 1, a: 1}
+    - _Direccion: {r: 0, g: -1, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -39,7 +39,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BordeRuido: 1.5
-    - _Escala: 8
+    - _Escala: 64
     - _QueueControl: 0
     - _QueueOffset: 0
     - _RadioHueco: 1.5
@@ -50,7 +50,7 @@ Material:
     - _Hueco1: {r: 0, g: 2.5, b: 0, a: 0}
     - _Hueco2: {r: -2.165, g: -1.25, b: 0, a: 0}
     - _Hueco3: {r: 2.42, g: -1.55, b: 0, a: 0}
-    - _Velocidad: {r: 0.02, g: 0.01, b: 0, a: 0}
+    - _Velocidad: {r: 0.0025, g: 0.00125, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &8566952111153715744

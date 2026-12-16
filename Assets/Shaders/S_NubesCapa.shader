@@ -19,6 +19,11 @@ Shader "Trifuerza/NubesCapa"
         _Suavidad ("Suavidad del borde", Range(0.01, 0.5)) = 0.12
         _Base ("Altura de la lámina más baja", Float) = 0.02
         _Altura ("Altura total de las capas", Float) = 1.6
+        _Forma ("Forma en altura (mayor = más nube arriba)", Range(0.3, 4)) = 2
+
+        [Header(Vista cenital)]
+        _VistaInicio ("Empieza a desvanecer (|vista.y|)", Range(0, 1)) = 0.7
+        _VistaFin ("Invisible desde (|vista.y|)", Range(0, 1)) = 0.9
 
         [Header(Agujeros)]
         _Hueco1 ("Hueco 1 (XZ)", Vector) = (0, 2.5, 0, 0)
@@ -48,9 +53,10 @@ Shader "Trifuerza/NubesCapa"
                 float4 _ColorBajo, _ColorAlto;
                 float _Opacidad, _Frecuencia;
                 float4 _Velocidad;
-                float _Densidad, _Suavidad, _Base, _Altura;
+                float _Densidad, _Suavidad, _Base, _Altura, _Forma;
                 float4 _Hueco1, _Hueco2, _Hueco3;
                 float _RadioHueco, _BordeHueco;
+                float _VistaInicio, _VistaFin;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -104,8 +110,10 @@ Shader "Trifuerza/NubesCapa"
                 float n = fbm(p);
 
                 // Umbral que sube con la altura: en la base pasa el 'Densidad' del ruido; arriba, casi nada.
-                // pow(t, 0.7) hace que los bultos se angosten más rápido cerca de la cima (forma de domo).
-                float umbral = lerp(1.0 - _Densidad, 0.98, pow(t, 0.7));
+                // pow(t, _Forma): con _Forma > 1 el umbral sube despacio al principio y rápido al final,
+                // así hay nube en casi toda la altura y solo se afina cerca de la cima.
+                // El fBm casi nunca pasa de 0.8, por eso el techo es 0.8 y no 1.
+                float umbral = lerp(1.0 - _Densidad, 0.8, pow(t, _Forma));
                 float alfa = smoothstep(umbral, umbral + _Suavidad, n);
 
                 // Agujeros: igual que SG_Nubes, distancia al centro más cercano con borde irregular por ruido.
@@ -118,6 +126,16 @@ Shader "Trifuerza/NubesCapa"
                 float luz = saturate(t + (n - umbral) * 2.0);
                 float3 color = lerp(_ColorBajo.rgb, _ColorAlto.rgb, luz);
                 color = MixFog(color, i.fogFactor);
+                // A lo lejos las láminas se ven casi de canto y forman una franja dentada en el horizonte.
+                // Con niebla lineal, fogFactor va de 1 (cerca) a 0 (al final de la niebla): las capas se desvanecen
+                // a la par de la niebla y en el horizonte solo queda el plano de nubes base.
+                alfa *= saturate(i.fogFactor);
+
+                // Desde arriba las láminas se proyectan a escalas distintas (perspectiva) y el mismo ruido
+                // se ve repetido como un zoom blur. |V.y| mide cuán vertical es la mirada: 0 rasante, 1 cenital.
+                // Entre _VistaInicio y _VistaFin las capas se desvanecen y queda solo el plano de nubes base.
+                float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                alfa *= 1.0 - smoothstep(_VistaInicio, _VistaFin, abs(V.y));
 
                 return half4(color, alfa * _Opacidad);
             }

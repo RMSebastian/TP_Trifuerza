@@ -25,12 +25,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Altura: 3
+    - _Altura: 6
     - _Base: 0.02
     - _BordeHueco: 1.5
     - _Densidad: 0.55
+    - _Forma: 2
     - _Frecuencia: 0.18
-    - _Opacidad: 0.45
+    - _Opacidad: 0.35
     - _RadioHueco: 1.5
     - _Suavidad: 0.12
     m_Colors:

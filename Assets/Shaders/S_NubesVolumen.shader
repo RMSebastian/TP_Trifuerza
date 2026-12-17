@@ -1,8 +1,4 @@
 // Mar de nubes volumétrico por raymarching.
-// Por cada píxel se lanza un rayo desde la cámara. Se calcula el tramo del rayo que cae dentro de una "losa"
-// horizontal (Y entre _Base y _Base + _Espesor), se lo recorre en pasos y en cada paso se lee una densidad
-// de ruido 3D. La luz que llega a la cámara se atenúa con la ley de Beer-Lambert: transmitancia = exp(−densidad · distancia).
-// No hay superficie ni triángulos: los bordes salen suaves porque la densidad cae de a poco, como en el skybox.
 Shader "Trifuerza/NubesVolumen"
 {
     Properties
@@ -36,16 +32,11 @@ Shader "Trifuerza/NubesVolumen"
 
     SubShader
     {
-        // Antes que los pisos de brillo (2940) y los pilares (3000): ellos se dibujan encima de la niebla.
         Tags { "Queue" = "Transparent-100" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
-        // Color premultiplicado: el shader ya devuelve color × opacidad.
-        Blend One OneMinusSrcAlpha
+        Blend One OneMinusSrcAlpha   // color premultiplicado
         ZWrite Off
-        // Se dibujan las caras de atrás de una caja grande y el rayo se calcula a mano:
-        // funciona igual con la cámara afuera o adentro de la caja. ZTest Always porque el corte
-        // contra los objetos opacos lo hace el shader con la depth texture.
-        Cull Front
-        ZTest Always
+        Cull Front                   // caras de atrás: funciona con la cámara afuera o adentro de la caja
+        ZTest Always                 // el corte contra lo opaco lo hace el shader con la depth texture
 
         Pass
         {
@@ -82,7 +73,8 @@ Shader "Trifuerza/NubesVolumen"
                 return o;
             }
 
-            // ---------- Ruido 3D (value noise + fBm), versión 3D del de S_Cielo ----------
+            // Ruido
+
             float hash31 (float3 p)
             {
                 p = frac(p * 0.3183099 + 0.1);
@@ -108,84 +100,147 @@ Shader "Trifuerza/NubesVolumen"
                 return suma;
             }
 
-            // ---------- Densidad en un punto del mundo ----------
-            float Densidad (float3 p, out float altura)
+            // Rayo
+
+            struct Rayo { float3 origen; float3 dir; };   // punto del rayo = origen + dir · t
+
+            Rayo RayoDesdeCamara (float3 puntoEnPantallaWS)
             {
-                altura = saturate((p.y - _Base) / _Espesor);           // 0 en la base, 1 arriba
-                float n = fbm3((p + _Time.y * _Velocidad.xyz) * _Frecuencia);
+                Rayo r;
+                r.origen = GetCameraPositionWS();
+                r.dir = normalize(puntoEnPantallaWS - r.origen);
+                return r;
+            }
 
-                // Umbral que sube con la altura: abajo pasa casi todo el ruido, arriba solo los picos (forma de domo).
+            // Despeja t de: origen.y + dir.y · t = altura
+            float DistanciaHastaAltura (Rayo r, float altura)
+            {
+                float dy = abs(r.dir.y) < 1e-5 ? 1e-5 : r.dir.y;
+                return (altura - r.origen.y) / dy;
+            }
+
+            void TramoDentroDeLaLosa (Rayo r, out float tEntra, out float tSale)
+            {
+                float tAbajo = DistanciaHastaAltura(r, _Base);
+                float tArriba = DistanciaHastaAltura(r, _Base + _Espesor);
+                tEntra = max(min(tAbajo, tArriba), 0.0);
+                tSale = max(tAbajo, tArriba);
+            }
+
+            // La depth texture mide sobre el eje de la cámara; dividir por el coseno la pasa a distancia sobre el rayo.
+            float DistanciaHastaLoOpaco (Rayo r, float4 screenPos)
+            {
+                float2 uvPantalla = screenPos.xy / screenPos.w;
+                float profundidad = LinearEyeDepth(SampleSceneDepth(uvPantalla), _ZBufferParams);
+                float3 ejeCamara = -UNITY_MATRIX_V[2].xyz;
+                return profundidad / max(dot(r.dir, ejeCamara), 1e-4);
+            }
+
+            // Densidad
+
+            float AlturaRelativa (float y)
+            {
+                return saturate((y - _Base) / _Espesor);
+            }
+
+            float RuidoNube (float3 p)
+            {
+                return fbm3((p + _Time.y * _Velocidad.xyz) * _Frecuencia);
+            }
+
+            // El umbral sube con la altura: abajo cuenta casi todo el ruido, arriba solo los picos.
+            float FormaDomo (float ruido, float altura)
+            {
                 float umbral = lerp(1.0 - _Cobertura, 0.75, altura * altura);
-                float d = saturate((n - umbral) * 4.0);
-                // Niebla de base: densa abajo y se apaga en el primer tercio de la losa.
-                d += _BaseDensa * saturate(1.0 - altura * 3.0) * n;
-                // Arriba y abajo de la losa la densidad cae a cero de forma suave (sin cortes).
-                d *= smoothstep(0.0, 0.08, altura) * smoothstep(1.0, 0.85, altura);
+                return saturate((ruido - umbral) * 4.0);
+            }
 
-                // Agujeros: túneles de aire limpio con borde suave y algo de ruido.
+            // (0.5 + ruido) nunca baja de 0.5: el piso de niebla no deja huecos.
+            float NieblaDeBase (float ruido, float altura)
+            {
+                return _BaseDensa * saturate(1.0 - altura * 3.0) * (0.5 + ruido);
+            }
+
+            float BordesSuavesDeLaLosa (float altura)
+            {
+                return smoothstep(0.0, 0.08, altura) * smoothstep(1.0, 0.85, altura);
+            }
+
+            float MascaraAgujeros (float3 p, float ruido)
+            {
                 float2 xz = p.xz;
                 float dist = min(min(distance(xz, _Hueco1.xy), distance(xz, _Hueco2.xy)), distance(xz, _Hueco3.xy));
-                dist += (n - 0.5) * 1.2;
-                d *= smoothstep(_RadioHueco, _RadioHueco + _BordeHueco, dist);
+                dist += (ruido - 0.5) * 1.2;
+                return smoothstep(_RadioHueco, _RadioHueco + _BordeHueco, dist);
+            }
 
+            float Densidad (float3 p, out float altura)
+            {
+                altura = AlturaRelativa(p.y);
+                float ruido = RuidoNube(p);
+                float d = FormaDomo(ruido, altura) + NieblaDeBase(ruido, altura);
+                d *= BordesSuavesDeLaLosa(altura);
+                d *= MascaraAgujeros(p, ruido);
                 return d * _Densidad;
             }
 
+            // Luz
+
+            float3 ColorNube (float altura)
+            {
+                return lerp(_ColorBajo.rgb, _ColorAlto.rgb, saturate(altura * 1.3));
+            }
+
+            // Beer-Lambert
+            float OpacidadDelTramo (float densidad, float largo)
+            {
+                return 1.0 - exp(-densidad * largo);
+            }
+
+            // Corre el primer paso distinto en cada píxel para que no se vean bandas.
+            float JitterPorPixel (float2 pixel)
+            {
+                return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+            }
+
+            float3 AplicarNieblaDeEscena (float3 color, float opacidad, float distancia)
+            {
+                float cercania = saturate(distancia * unity_FogParams.z + unity_FogParams.w);
+                return lerp(unity_FogColor.rgb * opacidad, color, cercania);
+            }
+
+            // Píxel
+
             half4 frag (Varyings i) : SV_Target
             {
-                float3 origen = GetCameraPositionWS();
-                float3 dir = normalize(i.positionWS - origen);
-
-                // Tramo del rayo dentro de la losa (intersección con dos planos horizontales).
-                float yMin = _Base, yMax = _Base + _Espesor;
-                float dy = abs(dir.y) < 1e-5 ? 1e-5 : dir.y;
-                float t0 = (yMin - origen.y) / dy;
-                float t1 = (yMax - origen.y) / dy;
-                float tEntra = max(min(t0, t1), 0.0);
-                float tSale = max(t0, t1);
-
-                // Corte contra lo opaco: la depth texture da la profundidad lineal sobre el eje de la cámara;
-                // dividida por el coseno entre el rayo y ese eje da la distancia a lo largo del rayo.
-                float2 uvPantalla = i.screenPos.xy / i.screenPos.w;
-                float profundidad = LinearEyeDepth(SampleSceneDepth(uvPantalla), _ZBufferParams);
-                float3 adelante = -UNITY_MATRIX_V[2].xyz;
-                float tEscena = profundidad / max(dot(dir, adelante), 1e-4);
-                tSale = min(min(tSale, tEscena), _DistanciaMax);
+                Rayo r = RayoDesdeCamara(i.positionWS);
+                float tEntra, tSale;
+                TramoDentroDeLaLosa(r, tEntra, tSale);
+                tSale = min(min(tSale, DistanciaHastaLoOpaco(r, i.screenPos)), _DistanciaMax);
                 if (tSale <= tEntra) return half4(0, 0, 0, 0);
 
-                // Recorrido en pasos. El "jitter" corre el inicio una fracción distinta por píxel
-                // para que no se vean bandas (el TAA o el bloom lo suavizan).
                 int pasos = (int)_Pasos;
                 float paso = (tSale - tEntra) / pasos;
-                float jitter = frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715))));
-                float t = tEntra + paso * jitter;
+                float t = tEntra + paso * JitterPorPixel(i.positionCS.xy);
 
                 float transmitancia = 1.0;
                 float3 color = 0;
                 for (int k = 0; k < pasos; k++)
                 {
-                    float3 p = origen + dir * t;
                     float altura;
-                    float d = Densidad(p, altura);
+                    float d = Densidad(r.origen + r.dir * t, altura);
                     if (d > 0.001)
                     {
-                        // Beer-Lambert: fracción de luz que este tramo bloquea.
-                        float a = 1.0 - exp(-d * paso);
-                        // Luz: más clara arriba (le llega el cielo), oscura abajo y adentro.
-                        float3 c = lerp(_ColorBajo.rgb, _ColorAlto.rgb, saturate(altura * 1.3));
-                        color += transmitancia * a * c;
+                        float a = OpacidadDelTramo(d, paso);
+                        color += transmitancia * a * ColorNube(altura);
                         transmitancia *= 1.0 - a;
                         if (transmitancia < 0.02) break;
                     }
                     t += paso;
                 }
 
-                // Niebla de la escena (lineal) aplicada a la distancia de entrada: a lo lejos se funde con el horizonte.
-                float niebla = saturate(tEntra * unity_FogParams.z + unity_FogParams.w);
                 float opacidad = 1.0 - transmitancia;
-                color = lerp(unity_FogColor.rgb * opacidad, color, niebla);
-
-                return half4(color, opacidad);
+                return half4(AplicarNieblaDeEscena(color, opacidad, tEntra), opacidad);
             }
             ENDHLSL
         }

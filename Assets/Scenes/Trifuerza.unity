@@ -1222,7 +1222,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.049999975, y: 0, z: 2.5700002}
-  m_LocalScale: {x: 0.55, y: 0.8, z: 0.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 1965104971}
@@ -1250,7 +1250,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: af499fc897872814bb6f515ce72918f9, type: 2}
+  - {fileID: 2100000, guid: 1a0a5bed57f7147439b7ec0c00e154fe, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1279,7 +1279,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 770187744}
-  m_Mesh: {fileID: 4300000, guid: 1c8d3751e79f06a488b6305cb9837630, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 1caa448a9ea34344a8ac7a8fe566c6f2, type: 2}
 --- !u!96 &770187749
 TrailRenderer:
   serializedVersion: 3
@@ -1892,7 +1892,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 2.2199998, y: 0, z: -1.4499999}
-  m_LocalScale: {x: 0.55, y: 0.8, z: 0.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 1965104971}
@@ -1920,7 +1920,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: af499fc897872814bb6f515ce72918f9, type: 2}
+  - {fileID: 2100000, guid: b835b01f9d6825f409efebef84a1cb72, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1949,7 +1949,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1179815356}
-  m_Mesh: {fileID: 4300000, guid: 1c8d3751e79f06a488b6305cb9837630, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 1caa448a9ea34344a8ac7a8fe566c6f2, type: 2}
 --- !u!96 &1179815361
 TrailRenderer:
   serializedVersion: 3
@@ -2451,7 +2451,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -2.17, y: 0, z: -1.12}
-  m_LocalScale: {x: 0.55, y: 0.8, z: 0.55}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 1965104971}
@@ -2479,7 +2479,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: af499fc897872814bb6f515ce72918f9, type: 2}
+  - {fileID: 2100000, guid: 708020fdf2650e64c8baae660d5ad8a4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2508,7 +2508,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1535695809}
-  m_Mesh: {fileID: 4300000, guid: 1c8d3751e79f06a488b6305cb9837630, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 1caa448a9ea34344a8ac7a8fe566c6f2, type: 2}
 --- !u!96 &1535695814
 TrailRenderer:
   serializedVersion: 3

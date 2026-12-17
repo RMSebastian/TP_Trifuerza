@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _BancosAltura: 0.16
     - _BancosEscala: 5
+    - _BancosOctavas: 3
     - _BancosVelocidad: 0.004
     - _Curva: 0.3
     - _EstrellasCeldas: 120

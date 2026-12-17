@@ -38,6 +38,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlturaNubes: 1.5
     - _BordeRuido: 1.5
     - _Escala: 64
     - _QueueControl: 0

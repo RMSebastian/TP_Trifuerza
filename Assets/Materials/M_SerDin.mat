@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _ColorNucleo: 0.5
+    - _ColorNucleo: 0.15
     - _FadePies: 0.35
     - _FresnelPotencia: 2.5
     - _Intensidad: 2.5

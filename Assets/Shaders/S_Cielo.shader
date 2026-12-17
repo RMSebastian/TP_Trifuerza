@@ -1,7 +1,7 @@
 // Skybox del cielo sobre las nubes.
 // Se dibuja sobre una esfera infinita alrededor de la cámara: cada píxel recibe la dirección
 // en la que mira (dir) y el color sale solo de esa dirección.
-// Capas, de atrás hacia adelante: degradé vertical, nubes altas, estrellas y halo de luz.
+// Capas, de atrás hacia adelante: degradé vertical, nubes altas, estrellas, halo de luz y bancos del horizonte.
 Shader "Trifuerza/Cielo"
 {
     Properties
@@ -23,6 +23,15 @@ Shader "Trifuerza/Cielo"
         _EstrellasDensidad ("Densidad", Range(0, 1)) = 0.6
         _EstrellasCeldas ("Cantidad de celdas (menos = estrellas más grandes)", Range(40, 400)) = 120
         [HDR] _ColorEstrellas ("Color", Color) = (1.5, 1.4, 1.2, 1)
+
+        [Header(Bancos del horizonte)]
+        _BancosColorBajo ("Color abajo", Color) = (0.30, 0.27, 0.30, 1)
+        _BancosColorAlto ("Color arriba", Color) = (0.72, 0.66, 0.67, 1)
+        [HDR] _BancosColorBorde ("Color del borde (contraluz)", Color) = (1.4, 0.8, 0.5, 1)
+        _BancosAltura ("Altura máxima (en dir.y)", Range(0, 0.4)) = 0.12
+        _BancosEscala ("Cantidad de bultos alrededor", Float) = 5
+        [IntRange] _BancosOctavas ("Octavas de la silueta (más = más detalle)", Range(1, 5)) = 3
+        _BancosVelocidad ("Velocidad", Float) = 0.004
 
         [Header(Halo de luz)]
         _HaloDireccion ("Dirección", Vector) = (0, 1, 0, 0)
@@ -53,6 +62,8 @@ Shader "Trifuerza/Cielo"
                 float4 _ColorEstrellas;
                 float4 _HaloDireccion, _ColorHalo;
                 float _HaloTamano;
+                float4 _BancosColorBajo, _BancosColorAlto, _BancosColorBorde;
+                float _BancosAltura, _BancosEscala, _BancosVelocidad, _BancosOctavas;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -115,6 +126,54 @@ Shader "Trifuerza/Cielo"
                 return suma;
             }
 
+            // Bancos del horizonte
+
+            // Coordenada alrededor del horizonte. Usar dir.xz normalizado (un círculo) y no un ángulo
+            // hace que el ruido dé la vuelta completa sin una costura.
+            float2 Anillo (float3 dir)
+            {
+                return normalize(dir.xz + 1e-5) * _BancosEscala + _Time.y * _BancosVelocidad;
+            }
+
+            // fBm con cantidad de octavas elegible. Se divide por la suma de amplitudes para que
+            // el resultado quede entre 0 y 1 con cualquier cantidad de octavas.
+            float PerfilDeLaSilueta (float2 p)
+            {
+                float suma = 0.0, amplitud = 0.5, total = 0.0;
+                for (int o = 0; o < 5; o++)
+                {
+                    if (o >= (int)_BancosOctavas) break;
+                    suma += valueNoise(p) * amplitud;
+                    total += amplitud;
+                    p *= 2.0;
+                    amplitud *= 0.5;
+                }
+                return suma / total;
+            }
+
+            float TechoDeLosBancos (float2 anillo)
+            {
+                return _BancosAltura * saturate(PerfilDeLaSilueta(anillo) * 2.2 - 0.6);
+            }
+
+            float CuerpoDelBanco (float altura, float techo, float2 anillo)
+            {
+                float rizos = (fbm(anillo * 3.0 + altura * 12.0) - 0.5) * 0.04;
+                return smoothstep(techo, techo - 0.03, altura + rizos);
+            }
+
+            // Franja fina bajo el techo: ahí el resplandor de atrás atraviesa la nube.
+            float BordeContraluz (float altura, float techo)
+            {
+                return smoothstep(0.05, 0.0, techo - altura);
+            }
+
+            float3 ColorDelBanco (float altura, float techo)
+            {
+                float3 c = lerp(_BancosColorBajo.rgb, _BancosColorAlto.rgb, saturate(altura / max(techo, 1e-3)));
+                return c + _BancosColorBorde.rgb * BordeContraluz(altura, techo) * 0.5;
+            }
+
             half4 frag (Varyings i) : SV_Target
             {
                 float3 dir = normalize(i.dir);
@@ -151,6 +210,11 @@ Shader "Trifuerza/Cielo"
                 // 4. Halo: brillo alrededor de una dirección. pow(dot) concentra el brillo cerca de esa dirección.
                 float cosAngulo = saturate(dot(dir, normalize(_HaloDireccion.xyz)));
                 color += _ColorHalo.rgb * pow(cosAngulo, _HaloTamano);
+
+                // 5. Bancos del horizonte: delante de todo lo anterior.
+                float2 anillo = Anillo(dir);
+                float techo = TechoDeLosBancos(anillo);
+                color = lerp(color, ColorDelBanco(altura, techo), CuerpoDelBanco(altura, techo, anillo));
 
                 return half4(color, 1.0);
             }

@@ -25,6 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _BancosAltura: 0.16
+    - _BancosEscala: 5
+    - _BancosVelocidad: 0.004
     - _Curva: 0.3
     - _EstrellasCeldas: 120
     - _EstrellasDensidad: 0.6
@@ -34,6 +37,9 @@ Material:
     - _NubesOpacidad: 0.5
     - _NubesVelocidad: 0.01
     m_Colors:
+    - _BancosColorAlto: {r: 0.8, g: 0.72, b: 0.72, a: 1}
+    - _BancosColorBajo: {r: 0.5, g: 0.45, b: 0.48, a: 1}
+    - _BancosColorBorde: {r: 1.4, g: 0.8, b: 0.5, a: 1}
     - _ColorBajo: {r: 0.45, g: 0.4, b: 0.42, a: 1}
     - _ColorCenit: {r: 0.01, g: 0.015, b: 0.07, a: 1}
     - _ColorEstrellas: {r: 1.5, g: 1.4, b: 1.2, a: 1}

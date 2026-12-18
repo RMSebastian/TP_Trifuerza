@@ -25,6 +25,15 @@ Shader "Trifuerza/NubesVolumen"
         _RadioHueco ("Radio", Float) = 1.5
         _BordeHueco ("Ancho del borde suave", Float) = 2.5
 
+        [Header(Onda expansiva)]
+        _OndaCentro ("Centro (XZ)", Vector) = (0, 0, 0, 0)
+        _OndaRadio ("Radio (negativo = apagada)", Float) = -20
+        _OndaAncho ("Ancho del frente", Float) = 3
+        _OndaEmpuje ("Nube que empuja el frente", Float) = 2.5
+        _OndaRaleo ("Cuánto ralea detrás (0 a 1)", Range(0, 1)) = 0.45
+        _OndaAlcance ("Radio donde termina de apagarse", Float) = 70
+        [HDR] _OndaColor ("Brillo del frente", Color) = (4, 3, 2, 1)
+
         [Header(Calidad)]
         _Pasos ("Pasos del rayo", Range(8, 96)) = 48
         _DistanciaMax ("Distancia máxima del rayo", Float) = 140
@@ -54,6 +63,8 @@ Shader "Trifuerza/NubesVolumen"
                 float4 _Hueco1, _Hueco2, _Hueco3;
                 float _RadioHueco, _BordeHueco;
                 float _Pasos, _DistanciaMax;
+                float4 _OndaCentro, _OndaColor;
+                float _OndaRadio, _OndaAncho, _OndaEmpuje, _OndaRaleo, _OndaAlcance;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -174,6 +185,30 @@ Shader "Trifuerza/NubesVolumen"
                 return smoothstep(_RadioHueco, _RadioHueco + _BordeHueco, dist);
             }
 
+            // Onda expansiva
+
+            float DistanciaAlCentroDeLaOnda (float3 p)
+            {
+                return distance(p.xz, _OndaCentro.xy);
+            }
+
+            // Campana de Gauss: 1 justo en el radio, cae a 0 a un ancho de distancia.
+            float FrenteDeOnda (float3 p)
+            {
+                float x = (DistanciaAlCentroDeLaOnda(p) - _OndaRadio) / _OndaAncho;
+                return exp(-x * x);
+            }
+
+            float DetrasDeLaOnda (float3 p)
+            {
+                return smoothstep(_OndaRadio - _OndaAncho, _OndaRadio - 3.0 * _OndaAncho, DistanciaAlCentroDeLaOnda(p));
+            }
+
+            float OndaSeApaga ()
+            {
+                return 1.0 - saturate(_OndaRadio / _OndaAlcance);
+            }
+
             float Densidad (float3 p, out float altura)
             {
                 altura = AlturaRelativa(p.y);
@@ -181,6 +216,8 @@ Shader "Trifuerza/NubesVolumen"
                 float d = FormaDomo(ruido, altura) + NieblaDeBase(ruido, altura);
                 d *= BordesSuavesDeLaLosa(altura);
                 d *= MascaraAgujeros(p, ruido);
+                d *= 1.0 - DetrasDeLaOnda(p) * _OndaRaleo;
+                d += FrenteDeOnda(p) * _OndaEmpuje * ruido * BordesSuavesDeLaLosa(altura);
                 return d * _Densidad;
             }
 
@@ -228,11 +265,13 @@ Shader "Trifuerza/NubesVolumen"
                 for (int k = 0; k < pasos; k++)
                 {
                     float altura;
-                    float d = Densidad(r.origen + r.dir * t, altura);
+                    float3 p = r.origen + r.dir * t;
+                    float d = Densidad(p, altura);
                     if (d > 0.001)
                     {
                         float a = OpacidadDelTramo(d, paso);
-                        color += transmitancia * a * ColorNube(altura);
+                        float3 brilloOnda = _OndaColor.rgb * FrenteDeOnda(p) * OndaSeApaga();
+                        color += transmitancia * a * (ColorNube(altura) + brilloOnda);
                         transmitancia *= 1.0 - a;
                         if (transmitancia < 0.02) break;
                     }

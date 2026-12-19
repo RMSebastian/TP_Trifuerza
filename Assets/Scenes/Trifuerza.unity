@@ -15780,6 +15780,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 180614394}
     m_Modifications:
+    - target: {fileID: 1957797223243776550, guid: f1233710b9ce10b4e8c28713d666a881, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 136223f9169b723499b5a5e61604aae6, type: 2}
     - target: {fileID: 3625736415540602750, guid: f1233710b9ce10b4e8c28713d666a881, type: 3}
       propertyPath: m_Name
       value: PS_Polvo
@@ -16247,7 +16251,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 770187744}
-  m_Mesh: {fileID: 4300000, guid: 1caa448a9ea34344a8ac7a8fe566c6f2, type: 2}
+  m_Mesh: {fileID: 5973558821162714151, guid: 06a2a843275452747b6ae41c1131f9ce, type: 3}
 --- !u!96 &770187749
 TrailRenderer:
   serializedVersion: 3
@@ -21954,7 +21958,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1179815356}
-  m_Mesh: {fileID: 4300000, guid: 1caa448a9ea34344a8ac7a8fe566c6f2, type: 2}
+  m_Mesh: {fileID: 5973558821162714151, guid: 06a2a843275452747b6ae41c1131f9ce, type: 3}
 --- !u!96 &1179815361
 TrailRenderer:
   serializedVersion: 3
@@ -22719,7 +22723,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1535695809}
-  m_Mesh: {fileID: 4300000, guid: 1caa448a9ea34344a8ac7a8fe566c6f2, type: 2}
+  m_Mesh: {fileID: 5973558821162714151, guid: 06a2a843275452747b6ae41c1131f9ce, type: 3}
 --- !u!96 &1535695814
 TrailRenderer:
   serializedVersion: 3

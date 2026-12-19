@@ -66,6 +66,8 @@ Shader "Trifuerza/Cielo"
                 float _BancosAltura, _BancosEscala, _BancosVelocidad, _BancosOctavas;
             CBUFFER_END
 
+            float _CieloGris;   // global, lo escribe CieloGris.cs
+
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings
             {
@@ -174,6 +176,13 @@ Shader "Trifuerza/Cielo"
                 return c + _BancosColorBorde.rgb * BordeContraluz(altura, techo) * 0.5;
             }
 
+            float3 Agrisar (float3 color)
+            {
+                float luminancia = dot(color, float3(0.2126, 0.7152, 0.0722));
+                float3 gris = luminancia * float3(0.85, 0.87, 0.92);
+                return lerp(color, gris, _CieloGris);
+            }
+
             half4 frag (Varyings i) : SV_Target
             {
                 float3 dir = normalize(i.dir);
@@ -216,7 +225,7 @@ Shader "Trifuerza/Cielo"
                 float techo = TechoDeLosBancos(anillo);
                 color = lerp(color, ColorDelBanco(altura, techo), CuerpoDelBanco(altura, techo, anillo));
 
-                return half4(color, 1.0);
+                return half4(Agrisar(color), 1.0);
             }
             ENDHLSL
         }

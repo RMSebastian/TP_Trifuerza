@@ -67,6 +67,8 @@ Shader "Trifuerza/NubesVolumen"
                 float _OndaRadio, _OndaAncho, _OndaEmpuje, _OndaRaleo, _OndaAlcance;
             CBUFFER_END
 
+            float _CieloGris;   // global, lo escribe CieloGris.cs (el mismo que usa S_Cielo)
+
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings
             {
@@ -246,6 +248,14 @@ Shader "Trifuerza/NubesVolumen"
                 return lerp(unity_FogColor.rgb * opacidad, color, cercania);
             }
 
+            // Misma fórmula que S_Cielo, para que cielo y nubes se agrisen igual.
+            float3 Agrisar (float3 color)
+            {
+                float luminancia = dot(color, float3(0.2126, 0.7152, 0.0722));
+                float3 gris = luminancia * float3(0.85, 0.87, 0.92);
+                return lerp(color, gris, _CieloGris);
+            }
+
             // Píxel
 
             half4 frag (Varyings i) : SV_Target
@@ -279,7 +289,7 @@ Shader "Trifuerza/NubesVolumen"
                 }
 
                 float opacidad = 1.0 - transmitancia;
-                return half4(AplicarNieblaDeEscena(color, opacidad, tEntra), opacidad);
+                return half4(Agrisar(AplicarNieblaDeEscena(color, opacidad, tEntra)), opacidad);
             }
             ENDHLSL
         }
